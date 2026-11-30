@@ -123,6 +123,11 @@ resource playbook 'Microsoft.Logic/workflows@2019-05-01' = {
         For_each_account: {
           type: 'Foreach'
           foreach: '@body(\'Entities_-_Get_Accounts\')?[\'Accounts\']'
+          runtimeConfiguration: {
+            concurrency: {
+              repetitions: 1
+            }
+          }
           runAfter: {
             'Entities_-_Get_Accounts': [
               'Succeeded'
@@ -161,6 +166,11 @@ resource playbook 'Microsoft.Logic/workflows@2019-05-01' = {
                       }
                     }
                     method: 'post'
+                    retryPolicy: {
+                      type: 'exponential'
+                      count: 4
+                      interval: 'PT10S'
+                    }
                     path: '/Incidents/Comment'
                     body: {
                       incidentArmId: incidentArmId
@@ -194,6 +204,11 @@ resource playbook 'Microsoft.Logic/workflows@2019-05-01' = {
                         }
                       }
                       method: 'post'
+                      retryPolicy: {
+                        type: 'exponential'
+                        count: 4
+                        interval: 'PT10S'
+                      }
                       path: '/Incidents/Comment'
                       body: {
                         incidentArmId: incidentArmId
@@ -215,6 +230,11 @@ resource playbook 'Microsoft.Logic/workflows@2019-05-01' = {
                         }
                       }
                       method: 'post'
+                      retryPolicy: {
+                        type: 'exponential'
+                        count: 4
+                        interval: 'PT10S'
+                      }
                       path: '/Incidents/Comment'
                       body: {
                         incidentArmId: incidentArmId

@@ -137,6 +137,14 @@ resource playbook 'Microsoft.Logic/workflows@2019-05-01' = {
         For_each_account: {
           type: 'Foreach'
           foreach: '@body(\'Entities_-_Get_Accounts\')?[\'Accounts\']'
+          // One account at a time: parallel comment writes to the same incident
+          // can be rejected by Sentinel (first live run: account comment failed
+          // while the IP comment, written the same second, succeeded).
+          runtimeConfiguration: {
+            concurrency: {
+              repetitions: 1
+            }
+          }
           runAfter: {
             'Entities_-_Get_Accounts': [
               'Succeeded'
@@ -177,6 +185,11 @@ resource playbook 'Microsoft.Logic/workflows@2019-05-01' = {
                   }
                 }
                 method: 'post'
+                retryPolicy: {
+                  type: 'exponential'
+                  count: 4
+                  interval: 'PT10S'
+                }
                 path: '/Incidents/Comment'
                 body: {
                   incidentArmId: '@triggerBody()?[\'object\']?[\'id\']'
@@ -194,10 +207,22 @@ resource playbook 'Microsoft.Logic/workflows@2019-05-01' = {
         For_each_ip: {
           type: 'Foreach'
           foreach: '@body(\'Entities_-_Get_IPs\')?[\'IPs\']'
+          // Start only after the account loop finishes (success OR failure), so
+          // the two loops never write comments to the incident at the same time.
           runAfter: {
             'Entities_-_Get_IPs': [
               'Succeeded'
             ]
+            For_each_account: [
+              'Succeeded'
+              'Failed'
+              'TimedOut'
+            ]
+          }
+          runtimeConfiguration: {
+            concurrency: {
+              repetitions: 1
+            }
           }
           actions: {
             Query_ip_signins: {
@@ -224,6 +249,11 @@ resource playbook 'Microsoft.Logic/workflows@2019-05-01' = {
                   }
                 }
                 method: 'post'
+                retryPolicy: {
+                  type: 'exponential'
+                  count: 4
+                  interval: 'PT10S'
+                }
                 path: '/Incidents/Comment'
                 body: {
                   incidentArmId: '@triggerBody()?[\'object\']?[\'id\']'
