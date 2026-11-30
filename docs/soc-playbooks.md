@@ -110,6 +110,12 @@ rule · the analytics rules list with MITRE tactics.
 - **MTTR for identity incidents**: PB03 contains in one click, and every run is recorded on the incident.
 - **Automation coverage**: the share of incidents with automated enrichment. The target is 100% for platform rules.
 
+## Lessons from the first live test
+
+- **Overlapping windows.** The first brute-force test produced 9 wrong-password failures, then 2 more attempts 45 minutes later. With a 1-hour lookback that runs every hour, no single run saw 10 or more, so neither sign-in rule fired. Both rules now look back 2 hours, still run every hour, and use suppression so the overlap doesn't raise duplicate incidents.
+- **Not every non-zero ResultType is an attack.** `50072`, `50074` and `50076` are MFA registration or MFA-required interrupts, which happen *after* a correct password. They're now excluded. Otherwise users enrolling in MFA would raise brute-force false positives.
+- **Defender portal onboarding.** Once the workspace is connected to the Defender portal, XDR correlation can merge and rename incidents. The auto-triage automation rule therefore matches on `IncidentRelatedAnalyticRuleIds` (the rule IDs never change) instead of the incident title.
+
 ## Defender XDR
 
 Unified SecOps: connect the Sentinel workspace to the Defender portal. The

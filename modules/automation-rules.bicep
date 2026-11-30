@@ -22,8 +22,8 @@
 @description('Name of the existing Sentinel-enabled Log Analytics workspace.')
 param logAnalyticsWorkspaceName string
 
-@description('Incident title prefix the rule matches. Platform analytics rules all start with this.')
-param incidentTitlePrefix string = '[SecOps Platform]'
+@description('Resource IDs of the platform analytics rules. Incidents raised by any of them trigger auto-triage. Matching on rule IDs (not incident title) keeps working after Defender portal onboarding, where XDR correlation can merge and rename incidents.')
+param analyticsRuleIds array
 
 @description('Resource IDs of playbooks to run automatically on incident creation, in order.')
 param autoRunPlaybookIds array
@@ -46,11 +46,9 @@ resource autoTriage 'Microsoft.SecurityInsights/automationRules@2023-11-01' = {
         {
           conditionType: 'Property'
           conditionProperties: {
-            propertyName: 'IncidentTitle'
-            operator: 'StartsWith'
-            propertyValues: [
-              incidentTitlePrefix
-            ]
+            propertyName: 'IncidentRelatedAnalyticRuleIds'
+            operator: 'Contains'
+            propertyValues: analyticsRuleIds
           }
         }
       ]

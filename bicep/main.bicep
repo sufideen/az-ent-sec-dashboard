@@ -356,14 +356,14 @@ let FailureThreshold = 5;
 let LookbackWindow = 30m;
 let FailedSignins =
     SigninLogs
-    | where TimeGenerated > ago(1h)
-    | where ResultType !in ('0', '50125', '50140')
+    | where TimeGenerated > ago(2h)
+    | where ResultType !in ('0', '50125', '50140', '50072', '50074', '50076') // success, password-reset/interrupt and MFA interrupts are not attack failures
     | summarize FailedAttempts = count(), FailedIPs = make_set(IPAddress, 10), LastFailure = max(TimeGenerated)
         by UserPrincipalName, bin(TimeGenerated, LookbackWindow)
     | where FailedAttempts >= FailureThreshold;
 let SuccessfulSignins =
     SigninLogs
-    | where TimeGenerated > ago(1h)
+    | where TimeGenerated > ago(2h)
     | where ResultType == '0'
     | project UserPrincipalName, SuccessTime = TimeGenerated, SuccessIP = IPAddress;
 FailedSignins
@@ -403,8 +403,8 @@ AuditLogs
 
 var failedSigninSpikeQuery = '''
 SigninLogs
-| where TimeGenerated > ago(1h)
-| where ResultType !in ('0', '50125', '50140')
+| where TimeGenerated > ago(2h)
+| where ResultType !in ('0', '50125', '50140', '50072', '50074', '50076') // success, password-reset/interrupt and MFA interrupts are not attack failures
 | summarize FailureCount = count(), DistinctIPs = dcount(IPAddress) by UserPrincipalName
 | where FailureCount >= 10
 '''
@@ -544,7 +544,7 @@ module sentinelRules '../modules/sentinel-rules.bicep' = if (enableAnalyticsRule
           }
         ]
         queryFrequency: 'PT1H'
-        queryPeriod: 'PT1H'
+        queryPeriod: 'PT2H' // overlapping windows: an attack spanning two runs is still seen whole
         triggerOperator: 'GreaterThan'
         triggerThreshold: 0
         tactics: [
@@ -553,7 +553,7 @@ module sentinelRules '../modules/sentinel-rules.bicep' = if (enableAnalyticsRule
         techniques: [
           'T1110'
         ]
-        suppressionEnabled: false
+        suppressionEnabled: true // ...and suppression stops the overlap raising a second incident
         suppressionDuration: 'PT1H'
       }
       {
@@ -590,7 +590,7 @@ module sentinelRules '../modules/sentinel-rules.bicep' = if (enableAnalyticsRule
       {
         ruleIdSeed: 'failed-signin-spike-v1'
         displayName: '[SecOps Platform] Failed Sign-in Spike'
-        description: 'Detects a user with 10 or more failed sign-ins in a 1-hour window (password spray / brute force precursor).'
+        description: 'Detects a user with 10 or more failed sign-ins in a 2-hour window (password spray / brute force precursor). MFA interrupts are not counted as failures.'
         severity: 'Medium'
         enabled: true
         query: failedSigninSpikeQuery
@@ -606,7 +606,7 @@ module sentinelRules '../modules/sentinel-rules.bicep' = if (enableAnalyticsRule
           }
         ]
         queryFrequency: 'PT1H'
-        queryPeriod: 'PT1H'
+        queryPeriod: 'PT2H' // overlapping windows: an attack spanning two runs is still seen whole
         triggerOperator: 'GreaterThan'
         triggerThreshold: 0
         tactics: [
@@ -615,7 +615,7 @@ module sentinelRules '../modules/sentinel-rules.bicep' = if (enableAnalyticsRule
         techniques: [
           'T1110'
         ]
-        suppressionEnabled: false
+        suppressionEnabled: true // ...and suppression stops the overlap raising a second incident
         suppressionDuration: 'PT1H'
       }
       {
@@ -1033,6 +1033,10 @@ module automationRules '../modules/automation-rules.bicep' = if (deployAutomatio
   scope: resourceGroup(existingLogAnalyticsWorkspaceResourceGroup)
   params: {
     logAnalyticsWorkspaceName: existingLogAnalyticsWorkspaceName
+    // Match incidents by the analytics rules that raised them. Rule IDs are
+    // stable; incident titles are not once the workspace is onboarded to the
+    // Defender portal (XDR correlation can merge and rename incidents).
+    analyticsRuleIds: enableAnalyticsRules ? sentinelRules!.outputs.ruleResourceIds : []
     // PB01 only auto-runs when a Teams webhook is configured; otherwise it
     // would fail on every incident. PB02 always runs.
     autoRunPlaybookIds: concat(
