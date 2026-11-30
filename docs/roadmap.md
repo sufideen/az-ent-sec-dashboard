@@ -33,7 +33,7 @@
 
 - [ ] Review cost-estimates.md actuals vs. projections after first full month; evaluate Sentinel commitment tier
 - [ ] Expand analytics rule pack based on MITRE ATT&CK coverage gaps identified in weekly SOC review
-- [ ] Consider Sentinel Automation Rules / Playbooks for auto-remediation of high-confidence, low-risk detections (e.g. auto-disable a confirmed-compromised account)
+- [x] Sentinel Automation Rules / Playbooks: auto notify + enrich, analyst-run revoke/block (see soc-playbooks.md). Next: promote containment to automation per detection once its false-positive rate is proven
 - [ ] Evaluate Basic Logs / Auxiliary Logs tier for high-volume, low-investigative-value tables to control long-term retention cost
 - [ ] Extend diagnostic settings coverage via Azure Policy DeployIfNotExists (see architecture.md) as new resource types are onboarded
 

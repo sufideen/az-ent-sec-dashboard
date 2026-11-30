@@ -1,0 +1,12 @@
+// Defender for Cloud Apps (Defender XDR advanced hunting)
+// Inbox rules / mailbox settings that forward or redirect mail - a classic
+// business email compromise persistence step after an account takeover.
+// MITRE: T1114.003 Email Collection: Email Forwarding Rule
+CloudAppEvents
+| where Timestamp > ago(7d)
+| where ActionType in ("New-InboxRule", "Set-InboxRule", "Set-Mailbox")
+| extend Params = tostring(RawEventData.Parameters)
+| where Params has_any ("ForwardTo", "ForwardAsAttachmentTo", "RedirectTo",
+                         "ForwardingSmtpAddress", "DeliverToMailboxAndForward")
+| project Timestamp, AccountDisplayName, AccountObjectId, IPAddress, ActionType, Params
+| order by Timestamp desc

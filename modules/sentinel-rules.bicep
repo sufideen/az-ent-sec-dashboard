@@ -27,6 +27,9 @@ Array of Scheduled Analytics Rule definitions. Each item:
   techniques: string[]          // MITRE ATT&CK technique IDs, e.g. T1110
   suppressionEnabled: bool
   suppressionDuration: string   // ISO8601 duration
+  entityMappings: array         // OPTIONAL. [{ entityType: 'Account', fieldMappings: [{ identifier: 'FullName', columnName: 'UserPrincipalName' }] }]
+                                // Entities are what playbooks act on: without an Account or IP mapping, the
+                                // enrichment/containment playbooks receive an incident with nothing to act on.
 }
 ''')
 param analyticsRules array = []
@@ -54,6 +57,7 @@ resource scheduledRules 'Microsoft.SecurityInsights/alertRules@2023-11-01' = [
       techniques: rule.techniques
       suppressionEnabled: rule.suppressionEnabled
       suppressionDuration: rule.suppressionDuration
+      entityMappings: rule.?entityMappings
       incidentConfiguration: {
         createIncident: true
         // Grouping disabled: each alert becomes its own incident. Azure
