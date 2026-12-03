@@ -1,0 +1,16 @@
+// Defender XDR cross-product correlation
+// One user appearing in alerts from two or more Defender products in 24h
+// (e.g. Entra ID Protection + Defender for Office + Defender for Endpoint)
+// is a stronger signal than any single alert - this is the hunt an analyst
+// runs before deciding an incident is a real account takeover.
+AlertEvidence
+| where Timestamp > ago(1d)
+| where EntityType == "User" and isnotempty(AccountObjectId)
+| join kind=inner (AlertInfo | where Timestamp > ago(1d)) on AlertId
+| summarize Products = make_set(ServiceSource),
+            Alerts = dcount(AlertId),
+            Titles = make_set(Title, 10),
+            Tactics = make_set(Category)
+    by AccountObjectId, AccountUpn
+| where array_length(Products) >= 2
+| order by Alerts desc

@@ -1,0 +1,11 @@
+// Defender for Endpoint (Defender XDR advanced hunting)
+// Encoded PowerShell: -e / -enc / -EncodedCommand followed by a base64 blob.
+// MITRE: T1059.001 Command and Scripting Interpreter: PowerShell, T1027 Obfuscated Files or Information
+// Tune: exclude known management tooling by InitiatingProcessFileName once baselined.
+DeviceProcessEvents
+| where Timestamp > ago(7d)
+| where FileName in~ ("powershell.exe", "pwsh.exe")
+| where ProcessCommandLine matches regex @"(?i)\s-e[ncodema]*\s+[A-Za-z0-9+/=]{20,}"
+| project Timestamp, DeviceName, AccountName, ProcessCommandLine,
+          InitiatingProcessFileName, InitiatingProcessCommandLine
+| order by Timestamp desc

@@ -27,7 +27,10 @@ CI/CD gating conventions (Checkov + PSRule as hard merge gates, root-level `.che
 | Executive Security Dashboard | Azure Workbook: Secure Score, incidents, MTTD/MTTR, compliance, trends |
 | SOC Dashboard | Azure Workbook: active incidents, alert severity, MITRE ATT&CK, TI matches |
 | Zero Trust Dashboard | Azure Workbook: MFA adoption, CA success rate, risky users, PIM, device compliance, guests |
-| Detections | 5 Microsoft Sentinel Scheduled Analytics Rules (brute force, high-risk OAuth consent, sign-in/CA failure spikes, privileged role changes) — chosen to complement, not duplicate, `ztr-entra-lz`'s identity-plane rules |
+| Detections | 8 Microsoft Sentinel Scheduled Analytics Rules, MITRE-mapped with Account/IP entity mapping: brute force, high-risk OAuth consent, sign-in/CA failure spikes, privileged role changes, **out-of-band network change**, **PIM activation out of hours**, **bulk blob download** — chosen to complement, not duplicate, `ztr-entra-lz`'s identity-plane rules |
+| SOAR playbooks | 4 incident-triggered Logic Apps on managed identities: **Notify-SOC** (Teams), **Enrich** (7-day sign-in context), **Revoke sessions** (Graph), **Block IP** (NSG) — see [docs/soc-playbooks.md](docs/soc-playbooks.md) |
+| Automation rules | Auto-run notify + enrich on every platform incident; containment stays analyst-run (human in the loop) |
+| Defender XDR hunting | Endpoint, email-forwarding and cross-product correlation queries in `kql/xdr/` |
 | Alerting | Azure Monitor Action Group -> Logic App -> Microsoft Teams (secretless: Key Vault + Managed Identity) + email |
 | Access control | Least-privilege RBAC scoped to the Log Analytics Workspace for SOC/Security Admin/Executive/Auditor Entra ID groups |
 | Observability | Diagnostic settings for all platform-owned resources -> the existing Log Analytics Workspace |
@@ -171,6 +174,7 @@ See [docs/deployment-guide.md](docs/deployment-guide.md) for the full walkthroug
 - [Runbook](docs/runbook.md) — day-2 operations (rotate secrets, add a rule, update a workbook)
 - [Incident Response Guide](docs/incident-response-guide.md) — using this platform during an active incident
 - [SOC Operations Guide](docs/soc-operations-guide.md) — daily/weekly SOC analyst workflow
+- [SOC Playbooks & Detections](docs/soc-playbooks.md) — incident flow, the 4 playbooks, v2 rules, test plan
 - [Executive Reporting Guide](docs/executive-reporting-guide.md) — reading and presenting the Executive dashboard
 - [Cost Estimates](docs/cost-estimates.md) — Small/Medium/Large monthly cost breakdowns
 - [Roadmap](docs/roadmap.md) — implementation phases
